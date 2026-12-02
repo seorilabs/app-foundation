@@ -22,8 +22,7 @@
     "directory": "packages/app-mobile-kit"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "dependencies": {
     "@seorilabs/app-core": "workspace:^"

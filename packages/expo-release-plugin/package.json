@@ -16,8 +16,7 @@
     "directory": "packages/expo-release-plugin"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "peerDependencies": {
     "@expo/config-plugins": ">=50.0.0"
