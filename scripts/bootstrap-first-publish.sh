@@ -22,7 +22,7 @@ trap 'rm -rf "$tmp_dir"' EXIT
 for dir in packages/app-core packages/app-mobile-kit packages/expo-release-plugin; do
   tgz="$(cd "$dir" && pnpm pack --pack-destination "$tmp_dir" | tail -n 1)"
   echo "Publishing $tgz..."
-  npm publish "$tgz" --access public
+  npm publish "$tgz" --access public --provenance=false
 done
 
 echo
