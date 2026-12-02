@@ -1,0 +1,86 @@
+# 공개 npm(@seorilabs/*) OIDC Trusted Publishing 발행 워크플로우.
+# 태그 vX.Y.Z 푸시 또는 workflow_dispatch로 실행한다.
+name: Publish Foundation Packages
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true면 검증·패킹만 하고 npm publish는 건너뛴다"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-app-foundation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, verify, and publish @seorilabs/* packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node and public npm registry
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24.16.0"
+          check-latest: false
+          registry-url: https://registry.npmjs.org
+          scope: "@seorilabs"
+
+      - name: Enable pnpm
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@11.3.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify package versions against tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+            node scripts/check_versions.mjs "${GITHUB_REF_NAME}"
+          else
+            node scripts/check_versions.mjs
+          fi
+
+      - name: Run full build, test, and pack smoke checks
+        run: pnpm run check
+
+      - name: Pack tarballs with resolved workspace ranges
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tarballs"
+          core_tgz="$(cd packages/app-core && pnpm pack --pack-destination "$RUNNER_TEMP/tarballs" | tail -n 1)"
+          kit_tgz="$(cd packages/app-mobile-kit && pnpm pack --pack-destination "$RUNNER_TEMP/tarballs" | tail -n 1)"
+          plugin_tgz="$(cd packages/expo-release-plugin && pnpm pack --pack-destination "$RUNNER_TEMP/tarballs" | tail -n 1)"
+          {
+            echo "core_tgz=$core_tgz"
+            echo "kit_tgz=$kit_tgz"
+            echo "plugin_tgz=$plugin_tgz"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish packages via npm OIDC Trusted Publishing
+        if: ${{ github.event_name == 'push' || inputs.dry_run != true }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm publish "${{ steps.pack.outputs.core_tgz }}" --access public --provenance
+          npm publish "${{ steps.pack.outputs.kit_tgz }}" --access public --provenance
+          npm publish "${{ steps.pack.outputs.plugin_tgz }}" --access public --provenance

@@ -1,0 +1,47 @@
+{
+  "name": "@seorilabs/app-mobile-kit",
+  "version": "0.1.0",
+  "description": "Headless React Native (Expo) foundation kit for Seorilabs apps: Splash lifecycle, AdMob + UMP consent, SQLite local backup, In-App Review, Zero-Firebase analytics hook, and 15-locale common shell keys.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/seorilabs/app-foundation.git",
+    "directory": "packages/app-mobile-kit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@seorilabs/app-core": "workspace:^"
+  },
+  "peerDependencies": {
+    "expo-file-system": ">=50.0.0",
+    "expo-localization": ">=15.0.0",
+    "expo-sharing": ">=12.0.0",
+    "expo-splash-screen": ">=0.27.0",
+    "expo-sqlite": ">=14.0.0",
+    "expo-store-review": ">=7.0.0",
+    "react": ">=18.0.0",
+    "react-native": ">=0.76.0",
+    "react-native-google-mobile-ads": ">=14.0.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

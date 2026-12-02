@@ -1,0 +1,30 @@
+{
+  "name": "@seorilabs/expo-release-plugin",
+  "version": "0.1.0",
+  "description": "Shared Expo Config Plugin and central Android/iOS SDK release defaults for Seorilabs apps.",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "app.plugin.js",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/seorilabs/app-foundation.git",
+    "directory": "packages/expo-release-plugin"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "peerDependencies": {
+    "@expo/config-plugins": ">=50.0.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

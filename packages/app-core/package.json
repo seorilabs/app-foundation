@@ -1,0 +1,33 @@
+{
+  "name": "@seorilabs/app-core",
+  "version": "0.1.0",
+  "description": "SDK-free Clean Architecture ports, ad frequency policy, review policy, 15-locale i18n, and backup envelope for Seorilabs apps.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/seorilabs/app-foundation.git",
+    "directory": "packages/app-core"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}
