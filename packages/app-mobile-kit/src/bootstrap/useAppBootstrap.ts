@@ -15,7 +15,7 @@ import {
 } from "@seorilabs/app-core";
 import {
   resolveAdUnitIds,
-  type AdUnitIdOverrides,
+  type AdUnitIdInput,
   type AdUnitIds,
 } from "../ads/ad-config.js";
 import { AdMobAdapter } from "../ads/admob-adapter.js";
@@ -35,9 +35,10 @@ export interface AppBootstrapOptions {
   adPolicy?: Partial<AdPolicyConfig>;
   /**
    * App-source-inlined AdMob unit IDs (from `process.env.EXPO_PUBLIC_ADMOB_*` in app code).
+   * Accepts `{ android: {...}, ios: {...} }` or flat overrides.
    * Required for production builds because Expo/Metro skips `EXPO_PUBLIC_*` inlining inside `node_modules`.
    */
-  adUnitIds?: AdUnitIdOverrides;
+  adUnitIds?: AdUnitIdInput;
   reviewPolicy?: Partial<ReviewPolicyConfig>;
   analytics?: AnalyticsPort;
   /** Optional app-specific hydration hook run before hiding the native splash screen. */
@@ -85,19 +86,14 @@ export function useAppBootstrap(options: AppBootstrapOptions): AppBootstrapContr
   const onHydrateRef = useRef(options.onHydrate);
   onHydrateRef.current = options.onHydrate;
 
+  const initialAdUnitIds = resolveAdUnitIds(options.adUnitIds);
   const resolvedAdUnitIds = useMemo(
-    () =>
-      resolveAdUnitIds({
-        banner: options.adUnitIds?.banner,
-        interstitial: options.adUnitIds?.interstitial,
-        rewarded: options.adUnitIds?.rewarded,
-        appOpen: options.adUnitIds?.appOpen,
-      }),
+    () => initialAdUnitIds,
     [
-      options.adUnitIds?.banner,
-      options.adUnitIds?.interstitial,
-      options.adUnitIds?.rewarded,
-      options.adUnitIds?.appOpen,
+      initialAdUnitIds.banner,
+      initialAdUnitIds.interstitial,
+      initialAdUnitIds.rewarded,
+      initialAdUnitIds.appOpen,
     ],
   );
   const adUnitIdsRef = useRef<AdUnitIds>(resolvedAdUnitIds);

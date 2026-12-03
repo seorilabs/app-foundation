@@ -81,4 +81,30 @@ describe("resolveAdUnitIds", () => {
       appOpen: mockTestIds.APP_OPEN,
     });
   });
+
+  it("selects the matching platform section when platform-keyed overrides are passed", () => {
+    (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+    const platformInput = {
+      android: {
+        banner: "ca-app-pub-3333333333333333/3000000001",
+        interstitial: "ca-app-pub-3333333333333333/3000000002",
+        rewarded: "ca-app-pub-3333333333333333/3000000003",
+        appOpen: "ca-app-pub-3333333333333333/3000000004",
+      },
+      ios: {
+        banner: "ca-app-pub-4444444444444444/4000000001",
+      },
+    };
+
+    platformState.OS = "android";
+    expect(resolveAdUnitIds(platformInput)).toEqual(platformInput.android);
+
+    platformState.OS = "ios";
+    expect(resolveAdUnitIds(platformInput)).toEqual({
+      banner: "ca-app-pub-4444444444444444/4000000001",
+      interstitial: mockTestIds.INTERSTITIAL,
+      rewarded: mockTestIds.REWARDED,
+      appOpen: mockTestIds.APP_OPEN,
+    });
+  });
 });

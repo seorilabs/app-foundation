@@ -1,10 +1,11 @@
 import { StyleSheet, View } from "react-native";
 import { BannerAd, BannerAdSize } from "react-native-google-mobile-ads";
-import { resolveAdUnitIds } from "./ad-config.js";
+import { resolveAdUnitIds, type AdUnitIdInput } from "./ad-config.js";
 
 export interface AnchoredBannerProps {
   canRequestAds: boolean;
   unitId?: string;
+  adUnitIds?: AdUnitIdInput;
   backgroundColor?: string;
   dividerColor?: string;
 }
@@ -12,6 +13,7 @@ export interface AnchoredBannerProps {
 export function AnchoredBanner({
   canRequestAds,
   unitId,
+  adUnitIds,
   backgroundColor = "#0F172A",
   dividerColor = "#334155",
 }: AnchoredBannerProps) {
@@ -19,7 +21,7 @@ export function AnchoredBanner({
     return null;
   }
 
-  const resolvedUnitId = unitId ?? resolveAdUnitIds().banner;
+  const resolvedUnitId = unitId ?? resolveAdUnitIds(adUnitIds).banner;
   return (
     <View style={[styles.container, { backgroundColor, borderTopColor: dividerColor }]}>
       <BannerAd unitId={resolvedUnitId} size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} />

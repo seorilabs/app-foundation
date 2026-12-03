@@ -15,6 +15,27 @@ export interface AdUnitIdOverrides {
   appOpen?: string;
 }
 
+export interface PlatformAdUnitIdOverrides {
+  android?: AdUnitIdOverrides;
+  ios?: AdUnitIdOverrides;
+}
+
+export type AdUnitIdInput = AdUnitIdOverrides | PlatformAdUnitIdOverrides;
+
+function isPlatformOverrides(input: AdUnitIdInput): input is PlatformAdUnitIdOverrides {
+  return "android" in input || "ios" in input;
+}
+
+function pickPlatformOverrides(input?: AdUnitIdInput): AdUnitIdOverrides | undefined {
+  if (!input) {
+    return undefined;
+  }
+  if (isPlatformOverrides(input)) {
+    return Platform.OS === "ios" ? input.ios : input.android;
+  }
+  return input;
+}
+
 function firstNonEmpty(...values: Array<string | undefined>): string | undefined {
   for (const value of values) {
     if (typeof value === "string" && value.trim().length > 0) {
@@ -36,9 +57,10 @@ function selectUnitId(prodValue: string | undefined, testId: string): string {
  * Resolves runtime AdMob unit IDs.
  * Note: Expo/Metro only statically inlines `process.env.EXPO_PUBLIC_*` inside app source
  * (not inside `node_modules`). Apps should read `process.env.EXPO_PUBLIC_ADMOB_*` in app code
- * and pass the values via `overrides` (or `useAppBootstrap({ adUnitIds })`).
+ * and pass `{ android: {...}, ios: {...} }` via `overrides` (or `useAppBootstrap({ adUnitIds })`).
  */
-export function resolveAdUnitIds(overrides?: AdUnitIdOverrides): AdUnitIds {
+export function resolveAdUnitIds(input?: AdUnitIdInput): AdUnitIds {
+  const overrides = pickPlatformOverrides(input);
   if (Platform.OS === "ios") {
     return {
       banner: selectUnitId(
