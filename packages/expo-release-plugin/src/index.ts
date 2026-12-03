@@ -4,7 +4,8 @@ const SEORI_SIGNING_MARKER = "// [seorilabs-release-signing]";
 const SEORI_VERSION_MARKER = "// [seorilabs-version-override]";
 
 export const SEORI_RELEASE_DEFAULTS = {
-  androidCompileSdk: 36,
+  androidCompileSdk: 37,
+  androidBuildTools: "37.0.0",
   androidTargetSdk: 36,
   androidMinSdk: 24,
   iosDeploymentTarget: "16.4",
@@ -97,6 +98,7 @@ export function createSeoriExpoPlugins(options: SeoriExpoPluginsOptions): ExpoPl
       {
         android: {
           compileSdkVersion: SEORI_RELEASE_DEFAULTS.androidCompileSdk,
+          buildToolsVersion: SEORI_RELEASE_DEFAULTS.androidBuildTools,
           targetSdkVersion: SEORI_RELEASE_DEFAULTS.androidTargetSdk,
           minSdkVersion: SEORI_RELEASE_DEFAULTS.androidMinSdk,
         },
