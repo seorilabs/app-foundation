@@ -1,6 +1,6 @@
 {
   "name": "@seorilabs/app-core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "SDK-free Clean Architecture ports, ad frequency policy, review policy, 15-locale i18n, and backup envelope for Seorilabs apps.",
   "license": "MIT",
   "type": "module",
