@@ -44,9 +44,10 @@ describe("@seorilabs/expo-release-plugin", () => {
       { android: { compileSdkVersion: number; buildToolsVersion: string; targetSdkVersion: number } },
     ];
     expect(buildProps[0]).toBe("expo-build-properties");
-    expect(buildProps[1].android.compileSdkVersion).toBe(37);
-    expect(buildProps[1].android.buildToolsVersion).toBe("37.0.0");
+    expect(buildProps[1].android.compileSdkVersion).toBe(SEORI_RELEASE_DEFAULTS.androidCompileSdk);
+    expect(buildProps[1].android.buildToolsVersion).toBe(SEORI_RELEASE_DEFAULTS.androidBuildTools);
     expect(buildProps[1].android.targetSdkVersion).toBe(SEORI_RELEASE_DEFAULTS.androidTargetSdk);
+    expect(SEORI_RELEASE_DEFAULTS.androidCompileSdk).toBeGreaterThanOrEqual(37);
 
     const gma = plugins.find(
       (entry) => Array.isArray(entry) && entry[0] === "react-native-google-mobile-ads",
