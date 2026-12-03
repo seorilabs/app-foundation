@@ -56,6 +56,7 @@ export interface AppBootstrapController {
   openPrivacyOptions: () => Promise<AdConsentState>;
   exportLocalBackup: () => Promise<string>;
   clearAllLocalData: () => Promise<void>;
+  suppressNextAppOpen: (durationMs?: number) => void;
 }
 
 /**
@@ -85,6 +86,35 @@ export function useAppBootstrap(options: AppBootstrapOptions): AppBootstrapContr
   });
   const onHydrateRef = useRef(options.onHydrate);
   onHydrateRef.current = options.onHydrate;
+
+  const activeInternalOverlayCountRef = useRef(0);
+  const suppressAppOpenUntilMsRef = useRef(0);
+  const backgroundedAtMsRef = useRef<number | null>(null);
+
+  const suppressNextAppOpen = useCallback((durationMs = 5_000) => {
+    backgroundedAtMsRef.current = null;
+    suppressAppOpenUntilMsRef.current = Math.max(
+      suppressAppOpenUntilMsRef.current,
+      Date.now() + Math.max(0, durationMs),
+    );
+  }, []);
+
+  const runWithAppOpenSuppressed = useCallback(
+    async <T,>(task: () => Promise<T>, postGraceMs = 5_000): Promise<T> => {
+      activeInternalOverlayCountRef.current += 1;
+      backgroundedAtMsRef.current = null;
+      try {
+        return await task();
+      } finally {
+        activeInternalOverlayCountRef.current = Math.max(
+          0,
+          activeInternalOverlayCountRef.current - 1,
+        );
+        suppressNextAppOpen(postGraceMs);
+      }
+    },
+    [suppressNextAppOpen],
+  );
 
   const initialAdUnitIds = resolveAdUnitIds(options.adUnitIds);
   const resolvedAdUnitIds = useMemo(
@@ -197,19 +227,42 @@ export function useAppBootstrap(options: AppBootstrapOptions): AppBootstrapContr
   useEffect(() => {
     let previous = AppState.currentState;
     const sub = AppState.addEventListener("change", (next) => {
-      if (previous && /inactive|background/.test(previous) && next === "active") {
-        void adAdapterRef.current?.showAppOpen("app_open_resume").then(() => persistAdState());
+      const now = Date.now();
+      if (next === "background") {
+        if (
+          activeInternalOverlayCountRef.current === 0 &&
+          now >= suppressAppOpenUntilMsRef.current
+        ) {
+          backgroundedAtMsRef.current = now;
+        } else {
+          backgroundedAtMsRef.current = null;
+        }
+      } else if (previous && /inactive|background/.test(previous) && next === "active") {
+        const bgStart = backgroundedAtMsRef.current;
+        backgroundedAtMsRef.current = null;
+        const suppressed =
+          activeInternalOverlayCountRef.current > 0 || now < suppressAppOpenUntilMsRef.current;
+        if (!suppressed && bgStart !== null) {
+          const backgroundDurationMs = Math.max(0, now - bgStart);
+          void runWithAppOpenSuppressed(async () => {
+            await adAdapterRef.current?.showAppOpen("app_open_resume", backgroundDurationMs);
+            await persistAdState();
+          });
+        }
       }
       previous = next;
     });
     return () => sub.remove();
-  }, [persistAdState]);
+  }, [persistAdState, runWithAppOpenSuppressed]);
 
   const recordCoreTaskCompleted = useCallback(
     async (placement = "interstitial_task_complete") => {
       adGuardRef.current.recordCoreAction();
-      const result = await adAdapterRef.current?.showInterstitial(placement);
-      await persistAdState();
+      const result = await runWithAppOpenSuppressed(async () => {
+        const shown = await adAdapterRef.current?.showInterstitial(placement);
+        await persistAdState();
+        return shown;
+      });
 
       const now = Date.now();
       reviewStateRef.current = {
@@ -218,7 +271,7 @@ export function useAppBootstrap(options: AppBootstrapOptions): AppBootstrapContr
       };
       if (shouldRequestStoreReview(reviewStateRef.current, now, options.reviewPolicy)) {
         if (await reviewAdapterRef.current.isAvailable()) {
-          await reviewAdapterRef.current.requestReview();
+          await runWithAppOpenSuppressed(() => reviewAdapterRef.current.requestReview());
           reviewStateRef.current = { ...reviewStateRef.current, lastPromptedAtMs: now };
         }
       }
@@ -228,31 +281,35 @@ export function useAppBootstrap(options: AppBootstrapOptions): AppBootstrapContr
       );
       return result;
     },
-    [options.reviewPolicy, persistAdState],
+    [options.reviewPolicy, persistAdState, runWithAppOpenSuppressed],
   );
 
   const showRewardedUnlock = useCallback(
     async (placement = "rewarded_unlock") => {
-      const result = await adAdapterRef.current?.showRewarded(placement);
-      await persistAdState();
-      return result;
+      return runWithAppOpenSuppressed(async () => {
+        const result = await adAdapterRef.current?.showRewarded(placement);
+        await persistAdState();
+        return result;
+      });
     },
-    [persistAdState],
+    [persistAdState, runWithAppOpenSuppressed],
   );
 
   const openPrivacyOptions = useCallback(async () => {
-    const nextConsent = await consentAdapterRef.current.showPrivacyOptionsForm();
+    const nextConsent = await runWithAppOpenSuppressed(() =>
+      consentAdapterRef.current.showPrivacyOptionsForm(),
+    );
     consentStateRef.current = nextConsent;
     setConsent(nextConsent);
     if (nextConsent.canRequestAds) {
       await adAdapterRef.current?.preload();
     }
     return nextConsent;
-  }, []);
+  }, [runWithAppOpenSuppressed]);
 
   const exportLocalBackup = useCallback(async () => {
-    return storageRef.current.exportBackupJson(options.appSlug);
-  }, [options.appSlug]);
+    return runWithAppOpenSuppressed(() => storageRef.current.exportBackupJson(options.appSlug));
+  }, [options.appSlug, runWithAppOpenSuppressed]);
 
   const clearAllLocalData = useCallback(async () => {
     await storageRef.current.clearAll();
@@ -269,5 +326,6 @@ export function useAppBootstrap(options: AppBootstrapOptions): AppBootstrapContr
     openPrivacyOptions,
     exportLocalBackup,
     clearAllLocalData,
+    suppressNextAppOpen,
   };
 }

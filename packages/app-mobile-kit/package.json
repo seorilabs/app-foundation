@@ -1,6 +1,6 @@
 {
   "name": "@seorilabs/app-mobile-kit",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Headless React Native (Expo) foundation kit for Seorilabs apps: Splash lifecycle, AdMob + UMP consent, SQLite local backup, In-App Review, Zero-Firebase analytics hook, and 15-locale common shell keys.",
   "license": "MIT",
   "type": "module",

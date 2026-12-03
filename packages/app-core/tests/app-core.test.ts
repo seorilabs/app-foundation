@@ -46,11 +46,14 @@ describe("@seorilabs/app-core", () => {
     expect(guard.canShowInterstitial(BASE_MS + 200_000, true).reason).toBe("cooldown");
     expect(guard.canShowInterstitial(BASE_MS + 310_000, true).shown).toBe(true);
 
-    expect(guard.canShowAppOpen(BASE_MS, true).shown).toBe(true);
-    guard.recordAppOpenShown(BASE_MS);
-    expect(guard.canShowAppOpen(BASE_MS + 600_000, true).reason).toBe("cooldown");
-    expect(guard.canShowAppOpen(BASE_MS + 1_800_000, true).shown).toBe(true);
-    guard.recordAppOpenShown(BASE_MS + 1_800_000);
+    expect(guard.canShowAppOpen(BASE_MS + 10_000, true).reason).toBe("cooldown");
+    expect(guard.canShowAppOpen(BASE_MS + 200_000, true).reason).toBe("cooldown");
+    expect(guard.canShowAppOpen(BASE_MS + 310_000, true, 5_000).reason).toBe("cooldown");
+    expect(guard.canShowAppOpen(BASE_MS + 310_000, true, 30_000).shown).toBe(true);
+    guard.recordAppOpenShown(BASE_MS + 310_000);
+    expect(guard.canShowAppOpen(BASE_MS + 910_000, true).reason).toBe("cooldown");
+    expect(guard.canShowAppOpen(BASE_MS + 2_110_000, true).shown).toBe(true);
+    guard.recordAppOpenShown(BASE_MS + 2_110_000);
     expect(guard.canShowAppOpen(BASE_MS + 7_200_000, true).reason).toBe("daily_cap");
     expect(guard.canShowAppOpen(BASE_MS + DAY_MS, true).shown).toBe(true);
   });
