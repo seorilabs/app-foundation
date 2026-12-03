@@ -145,9 +145,13 @@ export class AdMobAdapter implements AdPort {
     });
   }
 
-  async showAppOpen(placement: string): Promise<AdShowResult> {
+  async showAppOpen(placement: string, backgroundDurationMs?: number): Promise<AdShowResult> {
     const now = this.deps.clock.nowMs();
-    const check = this.deps.guard.canShowAppOpen(now, this.deps.getConsent().canRequestAds);
+    const check = this.deps.guard.canShowAppOpen(
+      now,
+      this.deps.getConsent().canRequestAds,
+      backgroundDurationMs,
+    );
     if (!check.shown) {
       return check;
     }

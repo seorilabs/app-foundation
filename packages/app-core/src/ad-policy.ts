@@ -7,6 +7,7 @@ export interface AdPolicyConfig {
   maxAppOpenPerDay: number;
   appOpenCooldownMs: number;
   postRewardedGraceMs: number;
+  minAppOpenBackgroundMs: number;
 }
 
 export const DEFAULT_AD_POLICY_CONFIG: AdPolicyConfig = {
@@ -16,6 +17,7 @@ export const DEFAULT_AD_POLICY_CONFIG: AdPolicyConfig = {
   maxAppOpenPerDay: 2,
   appOpenCooldownMs: 1_800_000,
   postRewardedGraceMs: 180_000,
+  minAppOpenBackgroundMs: 30_000,
 };
 
 export interface AdFrequencyState {
@@ -108,7 +110,11 @@ export class AdFrequencyGuard {
     this.state.lastRewardedAtMs = nowMs;
   }
 
-  canShowAppOpen(nowMs: number, canRequestAds: boolean): AdShowResult {
+  canShowAppOpen(
+    nowMs: number,
+    canRequestAds: boolean,
+    backgroundDurationMs?: number,
+  ): AdShowResult {
     this.rolloverDayIfNeeded(nowMs);
     if (!canRequestAds) {
       return { shown: false, rewarded: false, reason: "no_consent" };
@@ -118,6 +124,24 @@ export class AdFrequencyGuard {
     }
     if (this.state.appOpenCountToday >= this.config.maxAppOpenPerDay) {
       return { shown: false, rewarded: false, reason: "daily_cap" };
+    }
+    if (
+      backgroundDurationMs !== undefined &&
+      backgroundDurationMs < this.config.minAppOpenBackgroundMs
+    ) {
+      return { shown: false, rewarded: false, reason: "cooldown" };
+    }
+    if (
+      this.state.lastInterstitialAtMs !== null &&
+      nowMs - this.state.lastInterstitialAtMs < this.config.interstitialCooldownMs
+    ) {
+      return { shown: false, rewarded: false, reason: "cooldown" };
+    }
+    if (
+      this.state.lastRewardedAtMs !== null &&
+      nowMs - this.state.lastRewardedAtMs < this.config.postRewardedGraceMs
+    ) {
+      return { shown: false, rewarded: false, reason: "cooldown" };
     }
     if (
       this.state.lastAppOpenAtMs !== null &&
