@@ -1,6 +1,6 @@
 {
   "name": "@seorilabs/expo-release-plugin",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Shared Expo Config Plugin and central Android/iOS SDK release defaults for Seorilabs apps.",
   "license": "MIT",
   "main": "./dist/index.js",
