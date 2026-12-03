@@ -13,6 +13,18 @@ export const SEORI_RELEASE_DEFAULTS = {
   testAdMobIosAppId: "ca-app-pub-3940256099942544~1458002511",
 } as const;
 
+export const SEORI_ANDROID_PROGUARD_RULES = [
+  "# Seorilabs Android R8 keep rules (WorkManager/Room + Google Mobile Ads + UMP Consent SDK)",
+  "-keep class * extends androidx.room.RoomDatabase { <init>(); }",
+  "-keep class * extends androidx.work.InputMerger { <init>(); }",
+  "-keep class * extends androidx.work.ListenableWorker { <init>(android.content.Context, androidx.work.WorkerParameters); }",
+  "-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }",
+  "-keep class com.google.android.gms.internal.consent_sdk.** { *; }",
+  "-keep public class com.google.android.gms.ads.** { public *; }",
+  "-keep public class com.google.ads.** { public *; }",
+  "-keep class com.google.ads.mediation.admob.AdMobAdapter { *; }",
+].join("\n");
+
 export function applySeoriAndroidReleaseGradle(contents: string): string {
   let updated = contents;
 
@@ -80,6 +92,7 @@ export interface SeoriExpoPluginsOptions {
   adMobIosAppId?: string;
   userTrackingUsageDescription?: string;
   includeSqlite?: boolean;
+  extraProguardRules?: string;
 }
 
 export type ExpoPluginEntry = string | [string, Record<string, unknown>];
@@ -91,6 +104,9 @@ export function createSeoriExpoPlugins(options: SeoriExpoPluginsOptions): ExpoPl
   const trackingDescription =
     options.userTrackingUsageDescription ??
     "This identifier will be used to deliver more relevant ads and keep the app free.";
+  const extraProguardRules = options.extraProguardRules?.trim()
+    ? `${SEORI_ANDROID_PROGUARD_RULES}\n${options.extraProguardRules.trim()}`
+    : SEORI_ANDROID_PROGUARD_RULES;
 
   const plugins: ExpoPluginEntry[] = [
     [
@@ -101,6 +117,7 @@ export function createSeoriExpoPlugins(options: SeoriExpoPluginsOptions): ExpoPl
           buildToolsVersion: SEORI_RELEASE_DEFAULTS.androidBuildTools,
           targetSdkVersion: SEORI_RELEASE_DEFAULTS.androidTargetSdk,
           minSdkVersion: SEORI_RELEASE_DEFAULTS.androidMinSdk,
+          extraProguardRules,
         },
         ios: {
           deploymentTarget: SEORI_RELEASE_DEFAULTS.iosDeploymentTarget,
