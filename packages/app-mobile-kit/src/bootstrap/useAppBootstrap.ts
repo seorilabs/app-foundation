@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import {
@@ -13,6 +13,11 @@ import {
   type ReviewPolicyConfig,
   type ReviewPromptState,
 } from "@seorilabs/app-core";
+import {
+  resolveAdUnitIds,
+  type AdUnitIdInput,
+  type AdUnitIds,
+} from "../ads/ad-config.js";
 import { AdMobAdapter } from "../ads/admob-adapter.js";
 import { UmpConsentAdapter } from "../ads/ump-consent.js";
 import { createAnalyticsAdapter } from "../analytics/index.js";
@@ -28,6 +33,12 @@ export interface AppBootstrapOptions {
   appSlug: string;
   dbName?: string;
   adPolicy?: Partial<AdPolicyConfig>;
+  /**
+   * App-source-inlined AdMob unit IDs (from `process.env.EXPO_PUBLIC_ADMOB_*` in app code).
+   * Accepts `{ android: {...}, ios: {...} }` or flat overrides.
+   * Required for production builds because Expo/Metro skips `EXPO_PUBLIC_*` inlining inside `node_modules`.
+   */
+  adUnitIds?: AdUnitIdInput;
   reviewPolicy?: Partial<ReviewPolicyConfig>;
   analytics?: AnalyticsPort;
   /** Optional app-specific hydration hook run before hiding the native splash screen. */
@@ -37,6 +48,7 @@ export interface AppBootstrapOptions {
 export interface AppBootstrapController {
   ready: boolean;
   consent: AdConsentState;
+  adUnitIds: AdUnitIds;
   storage: SqliteKvStorage;
   analytics: AnalyticsPort;
   recordCoreTaskCompleted: (placement?: string) => Promise<AdShowResult | undefined>;
@@ -73,6 +85,19 @@ export function useAppBootstrap(options: AppBootstrapOptions): AppBootstrapContr
   });
   const onHydrateRef = useRef(options.onHydrate);
   onHydrateRef.current = options.onHydrate;
+
+  const initialAdUnitIds = resolveAdUnitIds(options.adUnitIds);
+  const resolvedAdUnitIds = useMemo(
+    () => initialAdUnitIds,
+    [
+      initialAdUnitIds.banner,
+      initialAdUnitIds.interstitial,
+      initialAdUnitIds.rewarded,
+      initialAdUnitIds.appOpen,
+    ],
+  );
+  const adUnitIdsRef = useRef<AdUnitIds>(resolvedAdUnitIds);
+  adUnitIdsRef.current = resolvedAdUnitIds;
 
   const [ready, setReady] = useState(false);
   const [consent, setConsent] = useState<AdConsentState>(consentStateRef.current);
@@ -149,6 +174,7 @@ export function useAppBootstrap(options: AppBootstrapOptions): AppBootstrapContr
           clock: { nowMs: () => Date.now() },
           analytics: analyticsRef.current,
           getConsent: () => consentStateRef.current,
+          unitIds: adUnitIdsRef.current,
         });
 
         if (nextConsent.canRequestAds) {
@@ -235,6 +261,7 @@ export function useAppBootstrap(options: AppBootstrapOptions): AppBootstrapContr
   return {
     ready,
     consent,
+    adUnitIds: resolvedAdUnitIds,
     storage: storageRef.current,
     analytics: analyticsRef.current,
     recordCoreTaskCompleted,
