@@ -39,8 +39,13 @@ describe("@seorilabs/expo-release-plugin", () => {
 
   it("builds standard Expo plugin list with safe Google test AdMob App IDs by default", () => {
     const plugins = createSeoriExpoPlugins({ splashBackgroundColor: "#0F172A" });
-    const buildProps = plugins[0] as [string, { android: { targetSdkVersion: number } }];
+    const buildProps = plugins[0] as [
+      string,
+      { android: { compileSdkVersion: number; buildToolsVersion: string; targetSdkVersion: number } },
+    ];
     expect(buildProps[0]).toBe("expo-build-properties");
+    expect(buildProps[1].android.compileSdkVersion).toBe(37);
+    expect(buildProps[1].android.buildToolsVersion).toBe("37.0.0");
     expect(buildProps[1].android.targetSdkVersion).toBe(SEORI_RELEASE_DEFAULTS.androidTargetSdk);
 
     const gma = plugins.find(
